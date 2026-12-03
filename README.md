@@ -1,4 +1,4 @@
-# Tidal
+# Breath in the Pulse
 
 Respiratory rate from a fingertip pulse oximeter, with an estimate of when not to trust it.
 
@@ -8,7 +8,7 @@ Respiratory rate from a fingertip pulse oximeter, with an estimate of when not t
 
 ## The problem
 
-Respiratory rate is the earliest and most sensitive vital sign of deterioration, and the one most often counted badly or not at all on general wards, where it is usually counted by eye a few times a day. Most of those patients already wear a pulse oximeter. The oximeter's waveform (the photoplethysmogram, PPG) carries breathing in three ways: each breath shifts the baseline, changes the pulse amplitude, and speeds up and slows down the heartbeat. Tidal reads those three signals and estimates breaths per minute, and a second model estimates how wrong that number is likely to be, so the system can decline to answer.
+Respiratory rate is the earliest and most sensitive vital sign of deterioration, and the one most often counted badly or not at all on general wards, where it is usually counted by eye a few times a day. Most of those patients already wear a pulse oximeter. The oximeter's waveform (the photoplethysmogram, PPG) carries breathing in three ways: each breath shifts the baseline, changes the pulse amplitude, and speeds up and slows down the heartbeat. Breath in the Pulse reads those three signals and estimates breaths per minute, and a second model estimates how wrong that number is likely to be, so the system can decline to answer.
 
 ## Method
 
@@ -19,7 +19,7 @@ Respiratory rate is the earliest and most sensitive vital sign of deterioration,
    - RIFV: pulse interval (respiratory sinus arrhythmia)
 3. **Per-window rates.** In each 32 s window (16 s step), the dominant frequency of each modulation from a Welch spectrum, plus the share of in-band power at that peak as a quality score.
 4. **Fusion.** A gradient-boosted regressor maps the three rates, their quality scores, heart rate, and three agreement features (spread, closest pair, RIIV–RIAV difference) to one rate.
-5. **Abstention.** A second gradient-boosted regressor predicts the absolute error of step 4. It is trained on out-of-fold residuals (grouped by patient) so it learns from honest errors, not training-set fit. Tidal answers only when predicted error ≤ a threshold set on the training patients to answer 80% of windows (2.82 bpm).
+5. **Abstention.** A second gradient-boosted regressor predicts the absolute error of step 4. It is trained on out-of-fold residuals (grouped by patient) so it learns from honest errors, not training-set fit. Breath in the Pulse answers only when predicted error ≤ a threshold set on the training patients to answer 80% of windows (2.82 bpm).
 
 ## Evaluation
 
@@ -39,14 +39,14 @@ Respiratory rate is the earliest and most sensitive vital sign of deterioration,
 | Single modulation, best (RIIV) | 100% | 2.91 [1.89–4.29] | 66% | 74% |
 | Mean of three modulations | 100% | 4.29 [3.43–5.26] | 26% | 61% |
 | Mean fusion, abstain if modulations disagree by > 4 bpm | 53% | 3.72 [2.76–4.96] | 39% | 67% |
-| Tidal, always answers | 100% | 2.14 [1.17–3.74] | 68% | 82% |
-| **Tidal, abstains on high predicted error** | **79%** | **1.36 [1.02–1.78]** | **78%** | **93%** |
+| Breath in the Pulse, always answers | 100% | 2.14 [1.17–3.74] | 68% | 82% |
+| **Breath in the Pulse, abstains on high predicted error** | **79%** | **1.36 [1.02–1.78]** | **78%** | **93%** |
 | Bedside monitor (chest impedance, a different sensor) | 100% | 1.30 [0.71–2.13] | 80% | 87% |
 | Second human annotator | 100% | 0.29 [0.13–0.51] | 94% | 98% |
 
 Bias +0.29 bpm, 95% limits of agreement −3.7 to +4.3 bpm on answered windows.
 
-**What this means.** When Tidal answers, its error is close to the bedside monitor's chest-impedance measurement, using only the oximeter. Abstaining on the 21% of windows with the highest predicted error cuts MAE from 2.14 to 1.36 bpm. The common rule of abstaining when the three modulations disagree did not help here (3.72 bpm while dropping nearly half the windows); a learned error model was better in cross-validation and on the held-out set.
+**What this means.** When Breath in the Pulse answers, its error is close to the bedside monitor's chest-impedance measurement, using only the oximeter. Abstaining on the 21% of windows with the highest predicted error cuts MAE from 2.14 to 1.36 bpm. The common rule of abstaining when the three modulations disagree did not help here (3.72 bpm while dropping nearly half the windows); a learned error model was better in cross-validation and on the held-out set.
 
 ## Where it stops being useful
 
@@ -56,9 +56,9 @@ Bias +0.29 bpm, 95% limits of agreement −3.7 to +4.3 bpm on answered windows.
 | 12 to 20 bpm | 301 | 90% | 1.17 | 1.14 |
 | 21 bpm and over | 31 | 29% | 3.87 | 3.51 |
 
-Tidal is accurate in the normal range and poor at the extremes, which are the rates that matter clinically. **Tachypnoea sensitivity is 11% on answered windows (1 of 9) against 90% for the bedside monitor.** Tidal mostly abstains on fast and slow breathing rather than guessing, but when it does answer it underestimates. The extreme windows come from very few patients (almost all tachypnoea windows are one patient, all slow-breathing windows another), so these numbers are fragile. The regressor learns the training rate distribution, which is concentrated at 12–20 bpm; this is the likely cause and the first thing to fix.
+Breath in the Pulse is accurate in the normal range and poor at the extremes, which are the rates that matter clinically. **Tachypnoea sensitivity is 11% on answered windows (1 of 9) against 90% for the bedside monitor.** Breath in the Pulse mostly abstains on fast and slow breathing rather than guessing, but when it does answer it underestimates. The extreme windows come from very few patients (almost all tachypnoea windows are one patient, all slow-breathing windows another), so these numbers are fragile. The regressor learns the training rate distribution, which is concentrated at 12–20 bpm; this is the likely cause and the first thing to fix.
 
-Tidal in its current form must not be used to raise or suppress alarms.
+Breath in the Pulse in its current form must not be used to raise or suppress alarms.
 
 ## Who benefits, and who could be harmed
 

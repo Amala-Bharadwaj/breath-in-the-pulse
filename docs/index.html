@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:,">
-<title>Tidal: breathing rate from a pulse oximeter</title>
+<title>Breath in the Pulse: breathing rate from a pulse oximeter</title>
 <style>
   :root {
     --page: #f9f9f9; --surface: #ffffff; --ink: #191919; --ink-2: #666666;
@@ -50,8 +50,8 @@
 </head>
 <body>
 <main>
-  <h1>Tidal</h1>
-  <p class="lede">Respiratory rate is the vital sign most often missed on hospital wards, yet every patient already wears a pulse oximeter. Tidal estimates breaths per minute from the oximeter waveform alone, and declines to answer when a second model predicts the estimate will be wrong. Everything on this page is from patients held out from training.</p>
+  <h1>Breath in the Pulse</h1>
+  <p class="lede">Respiratory rate is the vital sign most often missed on hospital wards, yet every patient already wears a pulse oximeter. Breath in the Pulse estimates breaths per minute from the oximeter waveform alone, and declines to answer when a second model predicts the estimate will be wrong. Everything on this page is from patients held out from training.</p>
 
   <div class="controls">
     <label>Held-out patient <select id="patient"></select></label>
@@ -62,11 +62,11 @@
 
   <div class="card" style="margin-top:16px">
     <p class="chart-title">Breathing rate across the 8-minute recording</p>
-    <p class="chart-sub">One estimate every 16 s from a 32 s window. Hatched windows are where Tidal predicted its own error was too high and declined to answer.</p>
+    <p class="chart-sub">One estimate every 16 s from a 32 s window. Hatched windows are where Breath in the Pulse predicted its own error was too high and declined to answer.</p>
     <svg id="timeline" viewBox="0 0 1000 300" role="img" aria-label="Breathing rate over time"></svg>
     <div class="legend">
       <span><span class="swatch" style="background:var(--ink)"></span>Reference (human breath annotation)</span>
-      <span><span class="dot" style="background:var(--est)"></span>Tidal (from PPG)</span>
+      <span><span class="dot" style="background:var(--est)"></span>Breath in the Pulse (from PPG)</span>
       <span><span class="swatch" style="background:var(--monitor)"></span>Bedside monitor (chest impedance)</span>
       <span><span class="box"></span>Abstained</span>
     </div>
@@ -80,7 +80,7 @@
     </div>
     <div class="card">
       <p class="chart-title">Three breathing signals hidden inside it</p>
-      <p class="chart-sub">Baseline (RIIV), pulse amplitude (RIAV), pulse timing (RIFV). Tidal combines their rates and predicts its own error.</p>
+      <p class="chart-sub">Baseline (RIIV), pulse amplitude (RIAV), pulse timing (RIFV). Breath in the Pulse combines their rates and predicts its own error.</p>
       <svg id="mods" viewBox="0 0 500 200" role="img" aria-label="Respiratory modulations"></svg>
     </div>
   </div>
@@ -97,7 +97,7 @@
     </div>
     <div class="card">
       <p class="chart-title">Where it stops being useful</p>
-      <p class="chart-sub">Split by the true breathing rate. Tidal answers least, and is least accurate, exactly where it matters most.</p>
+      <p class="chart-sub">Split by the true breathing rate. Breath in the Pulse answers least, and is least accurate, exactly where it matters most.</p>
       <table id="bands"></table>
     </div>
   </div>
@@ -167,7 +167,7 @@ function drawTimeline(rec) {
     const hit = el("circle", { cx: x(mid(d)), cy: y(d.tidal), r: 12, fill: "transparent" }, svg);
     hit.addEventListener("mousemove", ev => showTip(ev,
       `${(d.start / 60).toFixed(1)}–${((d.start + 32) / 60).toFixed(1)} min<br>Reference ${d.ref.toFixed(1)} bpm<br>` +
-      (abst ? `Tidal: <b>abstained</b> (expected error ${d.predicted_error.toFixed(1)} bpm)<br>would have said ${d.tidal.toFixed(1)}` : `Tidal <b>${d.tidal.toFixed(1)}</b> bpm (error ${(d.tidal - d.ref).toFixed(1)})<br>expected error ${d.predicted_error.toFixed(1)} bpm`) +
+      (abst ? `Breath in the Pulse: <b>abstained</b> (expected error ${d.predicted_error.toFixed(1)} bpm)<br>would have said ${d.tidal.toFixed(1)}` : `Breath in the Pulse <b>${d.tidal.toFixed(1)}</b> bpm (error ${(d.tidal - d.ref).toFixed(1)})<br>expected error ${d.predicted_error.toFixed(1)} bpm`) +
       `<br>Monitor ${Number.isFinite(d.monitor) ? d.monitor.toFixed(1) : "–"} bpm`));
     hit.addEventListener("mouseleave", hideTip);
   }
@@ -209,7 +209,7 @@ function tiles(rec) {
   const med = [...w.map(d => d.ref)].sort((a, b) => a - b)[Math.floor(w.length / 2)].toFixed(0);
   $("tiles").innerHTML = [
     ["True breathing rate", `${med}<span style="font-size:15px"> bpm</span>`, "median, human-annotated"],
-    ["Tidal error when it answers", `${mae(kept)}<span style="font-size:15px"> bpm</span>`, "mean absolute error"],
+    ["Breath in the Pulse error when it answers", `${mae(kept)}<span style="font-size:15px"> bpm</span>`, "mean absolute error"],
     ["Answered", `${Math.round(100 * kept.length / w.length)}%`, `${kept.length} of ${w.length} windows`],
     ["Bedside monitor error", `${monMae}<span style="font-size:15px"> bpm</span>`, "chest impedance, for comparison"],
   ].map(([k, v, s]) => `<div class="tile"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join("");
