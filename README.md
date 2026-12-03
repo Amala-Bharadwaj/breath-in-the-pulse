@@ -12,13 +12,13 @@ Respiratory rate is the earliest and most sensitive vital sign of deterioration,
 
 ## Method
 
-1. **Beats.** Band-pass the PPG (0.5–8 Hz), detect pulse peaks and the trough before each one.
-2. **Three respiratory modulations**, one value per beat, resampled to 4 Hz and band-passed to 4–45 breaths/min:
+1. **Beats.** Band-pass the PPG (0.5 to 8 Hz), detect pulse peaks and the trough before each one.
+2. **Three respiratory modulations**, one value per beat, resampled to 4 Hz and band-passed to 4 to 45 breaths/min:
    - RIIV: baseline intensity (peak height)
    - RIAV: pulse amplitude (peak minus trough)
    - RIFV: pulse interval (respiratory sinus arrhythmia)
 3. **Per-window rates.** In each 32 s window (16 s step), the dominant frequency of each modulation from a Welch spectrum, plus the share of in-band power at that peak as a quality score.
-4. **Fusion.** A gradient-boosted regressor maps the three rates, their quality scores, heart rate, and three agreement features (spread, closest pair, RIIV–RIAV difference) to one rate.
+4. **Fusion.** A gradient-boosted regressor maps the three rates, their quality scores, heart rate, and three agreement features (spread, closest pair, RIIV-RIAV difference) to one rate.
 5. **Abstention.** A second gradient-boosted regressor predicts the absolute error of step 4. It is trained on out-of-fold residuals (grouped by patient) so it learns from honest errors, not training-set fit. Breath in the Pulse answers only when predicted error ≤ a threshold set on the training patients to answer 80% of windows (2.82 bpm).
 
 ## Evaluation
@@ -29,22 +29,22 @@ Respiratory rate is the earliest and most sensitive vital sign of deterioration,
 
 **Split.** 40 patients for training and design, 13 held out (random, seed 0). All windows of a patient are on one side. Every design choice was compared by 5-fold patient-grouped cross-validation on the 40 training patients (`python -m tidal.develop`, results in `results/development_cv.json`).
 
-**Metrics**, in clinical units: mean absolute error (MAE) in breaths/min with a 95% CI from bootstrapping patients; share of windows within ±2 bpm; Bland–Altman bias and limits of agreement; agreement of the NEWS2 respiratory sub-score band; sensitivity and specificity for tachypnoea (≥ 21 bpm, the NEWS2 scoring threshold).
+**Metrics**, in clinical units: mean absolute error (MAE) in breaths/min with a 95% CI from bootstrapping patients; share of windows within ±2 bpm; Bland-Altman bias and limits of agreement; agreement of the NEWS2 respiratory sub-score band; sensitivity and specificity for tachypnoea (≥ 21 bpm, the NEWS2 scoring threshold).
 
 **Held-out results** (13 patients, 362 windows):
 
 | Method | Answered | MAE, bpm [95% CI] | Within ±2 bpm | Same NEWS2 band |
 |---|---|---|---|---|
-| Constant (training median) | 100% | 2.68 [1.51–4.42] | 55% | 82% |
-| Single modulation, best (RIIV) | 100% | 2.91 [1.89–4.29] | 66% | 74% |
-| Mean of three modulations | 100% | 4.29 [3.43–5.26] | 26% | 61% |
-| Mean fusion, abstain if modulations disagree by > 4 bpm | 53% | 3.72 [2.76–4.96] | 39% | 67% |
-| Breath in the Pulse, always answers | 100% | 2.14 [1.17–3.74] | 68% | 82% |
-| **Breath in the Pulse, abstains on high predicted error** | **79%** | **1.36 [1.02–1.78]** | **78%** | **93%** |
-| Bedside monitor (chest impedance, a different sensor) | 100% | 1.30 [0.71–2.13] | 80% | 87% |
-| Second human annotator | 100% | 0.29 [0.13–0.51] | 94% | 98% |
+| Constant (training median) | 100% | 2.68 [1.51 to 4.42] | 55% | 82% |
+| Single modulation, best (RIIV) | 100% | 2.91 [1.89 to 4.29] | 66% | 74% |
+| Mean of three modulations | 100% | 4.29 [3.43 to 5.26] | 26% | 61% |
+| Mean fusion, abstain if modulations disagree by > 4 bpm | 53% | 3.72 [2.76 to 4.96] | 39% | 67% |
+| Breath in the Pulse, always answers | 100% | 2.14 [1.17 to 3.74] | 68% | 82% |
+| **Breath in the Pulse, abstains on high predicted error** | **79%** | **1.36 [1.02 to 1.78]** | **78%** | **93%** |
+| Bedside monitor (chest impedance, a different sensor) | 100% | 1.30 [0.71 to 2.13] | 80% | 87% |
+| Second human annotator | 100% | 0.29 [0.13 to 0.51] | 94% | 98% |
 
-Bias +0.29 bpm, 95% limits of agreement −3.7 to +4.3 bpm on answered windows.
+Bias +0.29 bpm, 95% limits of agreement -3.7 to +4.3 bpm on answered windows.
 
 **What this means.** When Breath in the Pulse answers, its error is close to the bedside monitor's chest-impedance measurement, using only the oximeter. Abstaining on the 21% of windows with the highest predicted error cuts MAE from 2.14 to 1.36 bpm. The common rule of abstaining when the three modulations disagree did not help here (3.72 bpm while dropping nearly half the windows); a learned error model was better in cross-validation and on the held-out set.
 
@@ -56,7 +56,7 @@ Bias +0.29 bpm, 95% limits of agreement −3.7 to +4.3 bpm on answered windows.
 | 12 to 20 bpm | 301 | 90% | 1.17 | 1.14 |
 | 21 bpm and over | 31 | 29% | 3.87 | 3.51 |
 
-Breath in the Pulse is accurate in the normal range and poor at the extremes, which are the rates that matter clinically. **Tachypnoea sensitivity is 11% on answered windows (1 of 9) against 90% for the bedside monitor.** Breath in the Pulse mostly abstains on fast and slow breathing rather than guessing, but when it does answer it underestimates. The extreme windows come from very few patients (almost all tachypnoea windows are one patient, all slow-breathing windows another), so these numbers are fragile. The regressor learns the training rate distribution, which is concentrated at 12–20 bpm; this is the likely cause and the first thing to fix.
+Breath in the Pulse is accurate in the normal range and poor at the extremes, which are the rates that matter clinically. **Tachypnoea sensitivity is 11% on answered windows (1 of 9) against 90% for the bedside monitor.** Breath in the Pulse mostly abstains on fast and slow breathing rather than guessing, but when it does answer it underestimates. The extreme windows come from very few patients (almost all tachypnoea windows are one patient, all slow-breathing windows another), so these numbers are fragile. The regressor learns the training rate distribution, which is concentrated at 12 to 20 bpm; this is the likely cause and the first thing to fix.
 
 Breath in the Pulse in its current form must not be used to raise or suppress alarms.
 

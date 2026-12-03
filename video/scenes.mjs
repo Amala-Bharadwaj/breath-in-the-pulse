@@ -14,7 +14,7 @@ export default {
   scenes: [
     {
       seconds: 13,
-      say: "Respiratory rate is the vital sign most often missed on hospital wards. But almost every patient already wears a pulse oximeter. Breath in the Pulse turns that oximeter's waveform into a breathing rate, and tells you when not to trust it.",
+      say: "Breathing rate is often the first warning that a ward patient is getting worse, but nurses count it by eye a few times a day. Every patient already wears a pulse oximeter. Breath in the Pulse reads breathing from it, and says when not to trust it.",
       action: async page => { await page.selectOption("#patient", "12"); },
     },
     {
@@ -24,12 +24,12 @@ export default {
     },
     {
       seconds: 17,
-      say: "Breath in the Pulse measures the rhythm of each one in 32-second windows, and a gradient-boosted model combines them into one rate. Black is the human-annotated truth, blue is Breath in the Pulse, and orange is the hospital's own chest-impedance monitor.",
+      say: "It measures the rhythm of each one in 32 second windows, and a gradient boosted model combines them into one rate. Black is the human annotated truth, blue is mine, and orange is the hospital's own chest impedance monitor.",
       action: async page => { await page.evaluate(() => window.scrollTo({ top: 0, behavior: "smooth" })); await page.waitForTimeout(900); await scrollTo(page, ".card"); await page.waitForTimeout(800); await hoverPoints(page, [3, 8, 14, 20]); },
     },
     {
       seconds: 14,
-      say: "A second model predicts how wrong each estimate is likely to be. When that predicted error is too high, Breath in the Pulse abstains instead of guessing. Those are the hatched windows.",
+      say: "A second model predicts how wrong each estimate is likely to be. When that predicted error is too high, it abstains instead of guessing. Those are the hatched windows.",
       action: async page => {
         await page.selectOption("#patient", "35");
         await page.waitForTimeout(1200);
@@ -39,17 +39,17 @@ export default {
     },
     {
       seconds: 21,
-      say: "Everything here is from 13 patients held out from all design work. When Breath in the Pulse answers, about 80 percent of the time, it's off by 1.4 breaths per minute. That's close to the bedside monitor's 1.3, using only the oximeter. Answering every time, it's 2.1. The common rule of abstaining when the three signals disagree did worse.",
+      say: "Everything here is from 13 patients held out from all design work. When it answers, about 80 percent of the time, it's off by 1.4 breaths per minute. That's close to the bedside monitor's 1.3, using only the oximeter. Answering every time, it's 2.1. The common rule of abstaining when the three signals disagree did worse.",
       action: async page => { await page.mouse.move(5, 5); await scrollTo(page, "#split"); },
     },
     {
       seconds: 19,
-      say: "And here's where it fails. It's accurate between 12 and 20 breaths a minute, but it misses fast breathing. It caught 1 of the 9 fast-breathing windows it answered, against 90 percent for the monitor. Mostly it abstains there, which is safer than guessing. But it is not an alarm.",
+      say: "And here's where it fails. It's accurate between 12 and 20 breaths a minute, but it misses fast breathing. It caught 1 of the 9 fast breathing windows it answered, against 90 percent for the monitor. Mostly it abstains there, which is safer than guessing. But it is not an alarm.",
       action: async page => { await scrollTo(page, "#risk"); await page.evaluate(() => window.scrollBy({ top: -90, behavior: "smooth" })); },
     },
     {
       seconds: 14,
-      say: "This is that patient: breathing at 22 to 25, and Breath in the Pulse pulled toward normal. The first fix I'd try is training that doesn't drown rare fast rates in normal ones.",
+      say: "This is that patient: breathing at 22 to 25, and my estimate pulled toward normal. The first fix I'd try is training that doesn't drown rare fast rates in normal ones.",
       action: async page => { await page.evaluate(() => window.scrollTo({ top: 0, behavior: "smooth" })); await page.selectOption("#patient", "24"); await page.waitForTimeout(800); await scrollTo(page, ".card"); },
     },
     {
