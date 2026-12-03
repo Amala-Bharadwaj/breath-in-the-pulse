@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tidal: breathing rate from a pulse oximeter</title>
+<style>
+  :root {
+    --page: #f9f9f9; --surface: #ffffff; --ink: #191919; --ink-2: #666666;
+    --grid: #e7e7e7; --axis: #c2c2c2;
+    --est: #257de0; --monitor: #f47230; --aqua: #00b894; --abstain: #efefef;
+    --good: #006c10; --critical: #dc3c3d;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 1080px; margin: 0 auto; padding: 32px 24px 64px; }
+  h1 { font-size: 28px; margin: 0 0 4px; letter-spacing: -0.01em; }
+  h2 { font-size: 18px; margin: 40px 0 8px; }
+  .lede { color: var(--ink-2); margin: 0 0 24px; max-width: 760px; }
+  .card { background: var(--surface); border: 1px solid var(--grid); border-radius: 10px; padding: 20px; margin-bottom: 16px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; margin-bottom: 16px; }
+  select { font: inherit; padding: 6px 10px; border: 1px solid var(--axis); border-radius: 6px; background: var(--surface); }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+  .tile { background: var(--surface); border: 1px solid var(--grid); border-radius: 10px; padding: 14px 16px; }
+  .tile .k { color: var(--ink-2); font-size: 13px; }
+  .tile .v { font-size: 26px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .tile .s { color: var(--ink-2); font-size: 12px; }
+  .chart-title { font-weight: 600; margin: 0; }
+  .chart-sub { color: var(--ink-2); font-size: 13px; margin: 0 0 8px; }
+  svg { display: block; width: 100%; height: auto; overflow: visible; }
+  svg text { font: 12px system-ui, sans-serif; fill: var(--ink-2); }
+  .legend { display: flex; flex-wrap: wrap; gap: 16px; font-size: 13px; color: var(--ink-2); margin-top: 6px; }
+  .swatch { display: inline-block; width: 14px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 6px; }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; vertical-align: middle; margin-right: 6px; }
+  .box { display: inline-block; width: 14px; height: 10px; vertical-align: middle; margin-right: 6px; border: 1px solid var(--axis); background: repeating-linear-gradient(45deg, var(--abstain), var(--abstain) 3px, #fff 3px, #fff 6px); }
+  table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: 14px; }
+  th, td { text-align: right; padding: 7px 10px; border-bottom: 1px solid var(--grid); }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--ink-2); font-weight: 500; font-size: 13px; }
+  tr.ours td { font-weight: 600; }
+  tr.ref td { color: var(--ink-2); font-style: italic; }
+  .tip { position: fixed; pointer-events: none; background: var(--ink); color: #fff; font-size: 12px; padding: 6px 8px; border-radius: 6px; opacity: 0; transition: opacity .1s; white-space: nowrap; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 800px) { .two { grid-template-columns: 1fr; } }
+  ul { padding-left: 20px; } li { margin: 4px 0; }
+  .muted { color: var(--ink-2); }
+  a { color: #1b64be; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Tidal</h1>
+  <p class="lede">Respiratory rate is the vital sign most often missed on hospital wards, yet every patient already wears a pulse oximeter. Tidal estimates breaths per minute from the oximeter waveform alone, and declines to answer when a second model predicts the estimate will be wrong. Everything on this page is from patients held out from training.</p>
+
+  <div class="controls">
+    <label>Held-out patient <select id="patient"></select></label>
+    <span id="patient-meta" class="muted"></span>
+  </div>
+
+  <div class="tiles" id="tiles"></div>
+
+  <div class="card" style="margin-top:16px">
+    <p class="chart-title">Breathing rate across the 8-minute recording</p>
+    <p class="chart-sub">One estimate every 16 s from a 32 s window. Hatched windows are where Tidal predicted its own error was too high and declined to answer.</p>
+    <svg id="timeline" viewBox="0 0 1000 300" role="img" aria-label="Breathing rate over time"></svg>
+    <div class="legend">
+      <span><span class="swatch" style="background:var(--ink)"></span>Reference (human breath annotation)</span>
+      <span><span class="dot" style="background:var(--est)"></span>Tidal (from PPG)</span>
+      <span><span class="swatch" style="background:var(--monitor)"></span>Bedside monitor (chest impedance)</span>
+      <span><span class="box"></span>Abstained</span>
+    </div>
+  </div>
+
+  <div class="two">
+    <div class="card">
+      <p class="chart-title">Input: the pulse oximeter waveform</p>
+      <p class="chart-sub">First 60 s. Ticks mark annotated breaths.</p>
+      <svg id="ppg" viewBox="0 0 500 200" role="img" aria-label="PPG waveform"></svg>
+    </div>
+    <div class="card">
+      <p class="chart-title">Three breathing signals hidden inside it</p>
+      <p class="chart-sub">Baseline (RIIV), pulse amplitude (RIAV), pulse timing (RIFV). Tidal combines their rates and predicts its own error.</p>
+      <svg id="mods" viewBox="0 0 500 200" role="img" aria-label="Respiratory modulations"></svg>
+    </div>
+  </div>
+
+  <h2>Held-out evaluation</h2>
+  <p class="muted" id="split"></p>
+  <div class="card"><table id="results"></table></div>
+
+  <div class="two">
+    <div class="card">
+      <p class="chart-title">Accuracy vs how often it answers</p>
+      <p class="chart-sub">Stricter threshold on predicted error → fewer answers, smaller error. Dot marks the operating point, fixed on training patients to answer 80% of windows.</p>
+      <svg id="risk" viewBox="0 0 500 260" role="img" aria-label="Risk coverage curve"></svg>
+    </div>
+    <div class="card">
+      <p class="chart-title">Where it stops being useful</p>
+      <p class="chart-sub">Split by the true breathing rate. Tidal answers least, and is least accurate, exactly where it matters most.</p>
+      <table id="bands"></table>
+    </div>
+  </div>
+
+  <h2>Who benefits, and who could be harmed</h2>
+  <div class="card">
+    <ul>
+      <li><b>Benefits:</b> ward and step-down patients who wear a pulse oximeter but whose breathing rate is counted by eye a few times a day, if at all. A rising rate is one of the earliest signs of deterioration.</li>
+      <li><b>Harm from a low estimate:</b> missed tachypnoea delays escalation. The table above reports sensitivity for rates of 21 bpm and over; read it before trusting this for alarms.</li>
+      <li><b>Harm from a high estimate:</b> false alarms add to alarm fatigue.</li>
+      <li><b>Not validated for:</b> children, ambulatory patients, motion, low perfusion, arrhythmia, or any device other than the ICU monitors in this dataset. 53 adult ICU patients is a small sample.</li>
+    </ul>
+  </div>
+  <p class="muted">Data: BIDMC PPG and Respiration Dataset (PhysioNet, ODC-By 1.0). Code and full method: see the repository README.</p>
+</main>
+<div class="tip" id="tip"></div>
+<script>
+const $ = id => document.getElementById(id);
+const NS = "http://www.w3.org/2000/svg";
+const tip = $("tip");
+function el(name, attrs, parent) {
+  const e = document.createElementNS(NS, name);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  parent && parent.appendChild(e);
+  return e;
+}
+function text(parent, x, y, s, attrs = {}) { const t = el("text", { x, y, ...attrs }, parent); t.textContent = s; return t; }
+function showTip(ev, html) { tip.innerHTML = html; tip.style.opacity = 1; tip.style.left = ev.clientX + 12 + "px"; tip.style.top = ev.clientY + 12 + "px"; }
+function hideTip() { tip.style.opacity = 0; }
+function scale(d0, d1, r0, r1) { return v => r0 + (v - d0) / (d1 - d0) * (r1 - r0); }
+function path(xs, ys) { return xs.map((x, i) => `${i ? "L" : "M"}${x.toFixed(1)},${ys[i].toFixed(1)}`).join(""); }
+
+const OURS = "Tidal, abstains on high predicted error";
+
+function axes(svg, x, y, yticks, xticks, xfmt, m) {
+  for (const t of yticks) {
+    el("line", { x1: m.l, x2: m.r, y1: y(t), y2: y(t), stroke: "var(--grid)" }, svg);
+    text(svg, m.l - 6, y(t) + 4, t, { "text-anchor": "end" });
+  }
+  for (const t of xticks) text(svg, x(t), m.b + 16, xfmt(t), { "text-anchor": "middle" });
+  el("line", { x1: m.l, x2: m.r, y1: m.b, y2: m.b, stroke: "var(--axis)" }, svg);
+}
+
+function drawTimeline(rec) {
+  const svg = $("timeline"); svg.innerHTML = "";
+  const m = { l: 44, r: 980, t: 26, b: 270 };
+  const w = rec.windows;
+  const vals = w.flatMap(d => [d.ref, d.tidal, d.monitor]).filter(Number.isFinite);
+  const lo = Math.max(0, Math.floor(Math.min(...vals) / 5) * 5 - 5), hi = Math.ceil(Math.max(...vals) / 5) * 5 + 5;
+  const x = scale(0, 480, m.l, m.r), y = scale(lo, hi, m.b, m.t);
+  const yt = []; for (let v = lo; v <= hi; v += 5) yt.push(v);
+  text(svg, m.l - 6, 10, "bpm", { "text-anchor": "end" });
+  for (const d of w) if (!d.answered) {
+    const r = el("rect", { x: x(d.start + 8), y: m.t, width: x(d.start + 24) - x(d.start + 8), height: m.b - m.t, fill: "url(#hatch)" }, svg);
+  }
+  const defs = el("defs", {}, svg);
+  const pat = el("pattern", { id: "hatch", width: 6, height: 6, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" }, defs);
+  el("rect", { width: 3, height: 6, fill: "#e2e2e2" }, pat);
+  axes(svg, x, y, yt, [0, 60, 120, 180, 240, 300, 360, 420, 480], t => `${t / 60} min`, m);
+  const mid = d => d.start + 16;
+  const fin = w.filter(d => Number.isFinite(d.monitor));
+  el("path", { d: path(fin.map(d => x(mid(d))), fin.map(d => y(d.monitor))), fill: "none", stroke: "var(--monitor)", "stroke-width": 2, "stroke-dasharray": "5 4" }, svg);
+  el("path", { d: path(w.map(d => x(mid(d))), w.map(d => y(d.ref))), fill: "none", stroke: "var(--ink)", "stroke-width": 2 }, svg);
+  for (const d of w) {
+    const abst = !d.answered;
+    const c = el("circle", { cx: x(mid(d)), cy: y(d.tidal), r: 5, fill: abst ? "#fff" : "var(--est)", stroke: abst ? "var(--axis)" : "#fff", "stroke-width": 2 }, svg);
+    const hit = el("circle", { cx: x(mid(d)), cy: y(d.tidal), r: 12, fill: "transparent" }, svg);
+    hit.addEventListener("mousemove", ev => showTip(ev,
+      `${(d.start / 60).toFixed(1)}–${((d.start + 32) / 60).toFixed(1)} min<br>Reference ${d.ref.toFixed(1)} bpm<br>` +
+      (abst ? `Tidal: <b>abstained</b> (expected error ${d.predicted_error.toFixed(1)} bpm)<br>would have said ${d.tidal.toFixed(1)}` : `Tidal <b>${d.tidal.toFixed(1)}</b> bpm (error ${(d.tidal - d.ref).toFixed(1)})<br>expected error ${d.predicted_error.toFixed(1)} bpm`) +
+      `<br>Monitor ${Number.isFinite(d.monitor) ? d.monitor.toFixed(1) : "–"} bpm`));
+    hit.addEventListener("mouseleave", hideTip);
+  }
+}
+
+function drawPPG(rec) {
+  const svg = $("ppg"); svg.innerHTML = "";
+  const m = { l: 10, r: 490, t: 10, b: 180 };
+  const n = rec.ppg.length, x = scale(0, 60, m.l, m.r);
+  const lo = Math.min(...rec.ppg), hi = Math.max(...rec.ppg), y = scale(lo, hi, m.b - 10, m.t);
+  for (const b of rec.breaths) el("line", { x1: x(b), x2: x(b), y1: m.b - 4, y2: m.b + 4, stroke: "var(--ink)", "stroke-width": 1.5 }, svg);
+  el("line", { x1: m.l, x2: m.r, y1: m.b, y2: m.b, stroke: "var(--axis)" }, svg);
+  el("path", { d: path(rec.ppg.map((_, i) => x(i / rec.ppg_hz)), rec.ppg.map(y)), fill: "none", stroke: "var(--est)", "stroke-width": 1.2 }, svg);
+  for (const t of [0, 15, 30, 45, 60]) text(svg, x(t), m.b + 18, `${t}s`, { "text-anchor": "middle" });
+}
+
+function drawMods(rec) {
+  const svg = $("mods"); svg.innerHTML = "";
+  const m = { l: 44, r: 490, t: 6, b: 180 };
+  const x = scale(0, 60, m.l, m.r);
+  const names = [["riiv", "Baseline", "var(--est)"], ["riav", "Amplitude", "var(--monitor)"], ["rifv", "Timing", "#008a17"]];
+  const lane = (m.b - m.t) / 3;
+  names.forEach(([k, label, color], i) => {
+    const v = rec.mods[k];
+    const y = scale(-3, 3, m.t + lane * (i + 1) - 4, m.t + lane * i + 4);
+    el("path", { d: path(v.map((_, j) => x(rec.mod_t0 + j / rec.mod_hz)), v.map(y)), fill: "none", stroke: color, "stroke-width": 2 }, svg);
+    text(svg, m.l - 6, m.t + lane * (i + 0.5) + 4, label, { "text-anchor": "end", style: "font-size:11px" });
+  });
+  for (const b of rec.breaths) el("line", { x1: x(b), x2: x(b), y1: m.b - 4, y2: m.b + 4, stroke: "var(--ink)", "stroke-width": 1.5 }, svg);
+  el("line", { x1: m.l, x2: m.r, y1: m.b, y2: m.b, stroke: "var(--axis)" }, svg);
+  for (const t of [0, 15, 30, 45, 60]) text(svg, x(t), m.b + 18, `${t}s`, { "text-anchor": "middle" });
+}
+
+function tiles(rec) {
+  const w = rec.windows, kept = w.filter(d => d.answered);
+  const mae = a => a.length ? (a.reduce((s, d) => s + Math.abs(d.tidal - d.ref), 0) / a.length).toFixed(1) : "–";
+  const mon = w.filter(d => Number.isFinite(d.monitor));
+  const monMae = (mon.reduce((s, d) => s + Math.abs(d.monitor - d.ref), 0) / mon.length).toFixed(1);
+  const med = [...w.map(d => d.ref)].sort((a, b) => a - b)[Math.floor(w.length / 2)].toFixed(0);
+  $("tiles").innerHTML = [
+    ["True breathing rate", `${med}<span style="font-size:15px"> bpm</span>`, "median, human-annotated"],
+    ["Tidal error when it answers", `${mae(kept)}<span style="font-size:15px"> bpm</span>`, "mean absolute error"],
+    ["Answered", `${Math.round(100 * kept.length / w.length)}%`, `${kept.length} of ${w.length} windows`],
+    ["Bedside monitor error", `${monMae}<span style="font-size:15px"> bpm</span>`, "chest impedance, for comparison"],
+  ].map(([k, v, s]) => `<div class="tile"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join("");
+}
+
+function resultsTable(metrics) {
+  const r = metrics.results;
+  const pct = v => v == null ? "–" : `${Math.round(v * 100)}%`;
+  let h = `<tr><th>Method (held-out patients)</th><th>Answered</th><th>MAE, bpm [95% CI]</th><th>Within ±2 bpm</th><th>Same NEWS2 band</th><th>Tachypnoea sens.</th><th>Spec.</th></tr>`;
+  for (const [name, s] of Object.entries(r)) {
+    const cls = name === OURS ? "ours" : name.startsWith("Second human") ? "ref" : "";
+    h += `<tr class="${cls}"><td>${name}</td><td>${pct(s.coverage)}</td><td>${s.mae_bpm.toFixed(2)} <span class="muted">[${s.mae_95ci_subject_bootstrap.join("–")}]</span></td><td>${pct(s.within_2bpm)}</td><td>${pct(s.news2_band_agreement)}</td><td>${pct(s.tachypnoea_sensitivity)}</td><td>${pct(s.tachypnoea_specificity)}</td></tr>`;
+  }
+  $("results").innerHTML = h;
+  const c = metrics.config;
+  $("split").textContent = `${c.train_subjects.length} patients for training, ${c.test_subjects.length} held out (seed ${c.seed}); ${c.n_test_windows} test windows. CI: bootstrap over patients. Tachypnoea = 21+ bpm, the NEWS2 threshold for scoring.`;
+  let b = `<tr><th>True rate</th><th>Windows</th><th>Answered</th><th>MAE if always answering</th><th>MAE when answering</th></tr>`;
+  for (const [name, s] of Object.entries(metrics.by_rate_band)) b += `<tr><td>${name}</td><td>${s.n_windows}</td><td>${pct(s.abstaining.coverage)}</td><td>${s.always.mae_bpm.toFixed(2)}</td><td>${s.abstaining.mae_bpm.toFixed(2)}</td></tr>`;
+  $("bands").innerHTML = b;
+}
+
+function drawRisk(metrics) {
+  const curve = metrics.risk_coverage;
+  const svg = $("risk"); svg.innerHTML = "";
+  const m = { l: 44, r: 480, t: 26, b: 220 };
+  const x = scale(0, 1, m.l, m.r), ymax = Math.ceil(Math.max(...curve.map(d => d.mae_bpm)));
+  const y = scale(0, ymax, m.b, m.t);
+  const yt = []; for (let v = 0; v <= ymax; v += Math.max(1, Math.round(ymax / 5))) yt.push(v);
+  axes(svg, x, y, yt, [0, .25, .5, .75, 1], t => `${t * 100}%`, m);
+  text(svg, (m.l + m.r) / 2, m.b + 36, "share of windows answered", { "text-anchor": "middle" });
+  text(svg, m.l - 6, 10, "MAE, bpm", { "text-anchor": "start", x: 4 });
+  el("path", { d: path(curve.map(d => x(d.coverage)), curve.map(d => y(d.mae_bpm))), fill: "none", stroke: "var(--est)", "stroke-width": 2 }, svg);
+  for (const d of curve) {
+    const pre = Math.abs(d.threshold - metrics.config.abstain_threshold_bpm) < 1e-3;
+    el("circle", { cx: x(d.coverage), cy: y(d.mae_bpm), r: pre ? 6 : 0, fill: "var(--est)", stroke: "#fff", "stroke-width": 2 }, svg);
+    const hit = el("circle", { cx: x(d.coverage), cy: y(d.mae_bpm), r: 9, fill: "transparent" }, svg);
+    hit.addEventListener("mousemove", ev => showTip(ev, `predicted error ≤ ${d.threshold.toFixed(2)} bpm<br>answers ${Math.round(d.coverage * 100)}%<br>MAE ${d.mae_bpm.toFixed(2)} bpm`));
+    hit.addEventListener("mouseleave", hideTip);
+  }
+}
+
+fetch("data.json").then(r => r.json()).then(data => {
+  const sel = $("patient");
+  for (const rid of Object.keys(data.records)) sel.add(new Option(`Patient ${rid}`, rid));
+  const show = rid => {
+    const rec = data.records[rid];
+    $("patient-meta").textContent = `${rec.age ?? "?"} years · ${rec.location.toUpperCase()}`;
+    tiles(rec); drawTimeline(rec); drawPPG(rec); drawMods(rec);
+  };
+  sel.onchange = () => show(sel.value);
+  show(sel.value);
+  resultsTable(data.metrics);
+  drawRisk(data.metrics);
+});
+</script>
+</body>
+</html>
