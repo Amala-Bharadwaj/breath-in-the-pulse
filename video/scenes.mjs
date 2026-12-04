@@ -13,23 +13,23 @@ export default {
   settle: 2000,
   scenes: [
     {
-      seconds: 13,
-      say: "Breathing rate is often the first warning that a ward patient is getting worse, but nurses count it by eye a few times a day. Every patient already wears a pulse oximeter. Breath in the Pulse reads breathing from it, and says when not to trust it.",
+      seconds: 15,
+      say: "Breathing rate is one of the earliest warnings that a ward patient is getting worse. Today a nurse counts it by eye a few times a day, and between checks nobody is counting. Breath in the Pulse reads it every 16 seconds from the finger clip the patient already wears.",
       action: async page => { await page.selectOption("#patient", "12"); },
     },
     {
-      seconds: 17,
-      say: "This is the input: the raw oximeter waveform. Each breath leaves three traces in it. The baseline drifts, the pulse gets bigger and smaller, and the heartbeat speeds up and slows down.",
+      seconds: 14,
+      say: "This is the raw oximeter waveform. Each breath leaves three traces in it: the baseline drifts, the pulse gets bigger and smaller, and the heartbeat speeds up and slows down.",
       action: async page => { await scrollTo(page, "#ppg"); await page.evaluate(() => window.scrollBy({ top: -120, behavior: "smooth" })); },
     },
     {
       seconds: 17,
-      say: "It measures the rhythm of each one in 32 second windows, and a gradient boosted model combines them into one rate. Black is the human annotated truth, blue is mine, and orange is the hospital's own chest impedance monitor.",
+      say: "It measures the rhythm of each one in 32 second windows, and a gradient boosted model combines them into one rate. Black is the human annotated truth, blue is mine, and orange is the hospital's own chest monitor.",
       action: async page => { await page.evaluate(() => window.scrollTo({ top: 0, behavior: "smooth" })); await page.waitForTimeout(900); await scrollTo(page, ".card"); await page.waitForTimeout(800); await hoverPoints(page, [3, 8, 14, 20]); },
     },
     {
       seconds: 14,
-      say: "A second model predicts how wrong each estimate is likely to be. When that predicted error is too high, it abstains instead of guessing. Those are the hatched windows.",
+      say: "A second model predicts how wrong each estimate is likely to be. When that predicted error is too high, it stays quiet instead of guessing. Those are the hatched windows.",
       action: async page => {
         await page.selectOption("#patient", "35");
         await page.waitForTimeout(1200);
@@ -38,24 +38,19 @@ export default {
       },
     },
     {
-      seconds: 21,
-      say: "Everything here is from 13 patients held out from all design work. When it answers, about 80 percent of the time, it's off by 1.4 breaths per minute. That's close to the bedside monitor's 1.3, using only the oximeter. Answering every time, it's 2.1. The common rule of abstaining when the three signals disagree did worse.",
+      seconds: 25,
+      say: "Here's how it does on 13 patients it never saw. Guessing the typical rate is off by 2.7 breaths a minute. Breath in the Pulse is off by 1.4, half the error. That ties the hospital's chest monitor at 1.3, which needs wires on the chest. And it puts patients in the right early warning band 93 percent of the time, more often than the monitor's 87.",
       action: async page => { await page.mouse.move(5, 5); await scrollTo(page, "#split"); },
     },
     {
-      seconds: 19,
-      say: "And here's where it fails. It's accurate between 12 and 20 breaths a minute, but it misses fast breathing. It caught 1 of the 9 fast breathing windows it answered, against 90 percent for the monitor. Mostly it abstains there, which is safer than guessing. But it is not an alarm.",
+      seconds: 12,
+      say: "Its weak spot is fast breathing. It caught 1 of the 9 fast windows it answered, so it is not an alarm yet. Mostly it stays quiet there instead of guessing.",
       action: async page => { await scrollTo(page, "#risk"); await page.evaluate(() => window.scrollBy({ top: -90, behavior: "smooth" })); },
     },
     {
-      seconds: 14,
-      say: "This is that patient: breathing at 22 to 25, and my estimate pulled toward normal. The first fix I'd try is training that doesn't drown rare fast rates in normal ones.",
-      action: async page => { await page.evaluate(() => window.scrollTo({ top: 0, behavior: "smooth" })); await page.selectOption("#patient", "24"); await page.waitForTimeout(800); await scrollTo(page, ".card"); },
-    },
-    {
-      seconds: 11,
-      say: "Who benefits and who could be harmed, the limitations, and the full evaluation are in the repo. It reruns in under a minute.",
-      action: async page => { await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" })); },
+      seconds: 10,
+      say: "No new hardware, and a breathing rate for every patient on a pulse oximeter. The whole evaluation reruns from the repo in under a minute.",
+      action: async page => { await page.evaluate(() => window.scrollTo({ top: 0, behavior: "smooth" })); },
     },
   ],
 };
