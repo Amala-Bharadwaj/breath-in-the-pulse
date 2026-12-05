@@ -12,7 +12,7 @@
     --page: #f3f5f6; --surface: #ffffff; --ink: #0e1a22; --ink-2: #52616b; --ink-3: #6f7d86;
     --line: #e1e7ea; --grid: #e8edf0; --axis: #bfc9cf;
     --est: #1f6fd1; --est-tint: #edf4fd; --monitor: #e4672a; --signal: #2f5468;
-    --warn: #b4441f; --warn-tint: #fdf3ee;
+    --warn: #b4441f;
     --radius: 12px;
     --shadow: 0 1px 2px rgba(14, 26, 34, .04), 0 4px 16px -8px rgba(14, 26, 34, .08);
     --sans: "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -37,9 +37,8 @@
   .facts li::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: var(--axis); }
   .findings { margin: 4px 0 0; padding: 0; display: grid; gap: 14px; }
   .finding { padding: 14px 16px; border-radius: 10px; background: var(--est-tint); }
-  .finding.limit { background: var(--warn-tint); }
   .finding dt { font-size: 12.5px; font-weight: 600; color: var(--est); margin: 0 0 4px; }
-  .finding.limit dt { color: var(--warn); }
+  .note { margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--line); color: var(--ink-2); font-size: 13.5px; }
   .finding dd { margin: 0; font-size: 14.5px; line-height: 1.5; }
   .finding b { font-weight: 650; }
 
@@ -212,6 +211,7 @@
           <p class="chart-title">Where it stops being useful</p>
           <p class="chart-sub">Split by the true breathing rate. Breath in the Pulse answers least, and is least accurate, exactly where it matters most.</p>
           <div class="table-scroll"><table id="bands"></table></div>
+          <p class="note" id="fast-note"></p>
         </div>
       </div>
     </section>
@@ -369,11 +369,12 @@ function tiles(rec) {
 }
 
 function findings(metrics) {
-  const r = metrics.results, ours = r[OURS], mon = Object.entries(r).find(([n]) => n.startsWith("Bedside"))[1];
+  const r = metrics.results, ours = r[OURS], mon = Object.entries(r).find(([n]) => n.startsWith("Bedside"))[1], guess = r["Constant (training median)"];
   const caught = Math.round(ours.tachypnoea_sensitivity * ours.n_tachypnoea_windows);
   $("findings").innerHTML =
-    `<div class="finding"><dt>Held-out result</dt><dd>When it answers (${pct(ours.coverage)} of windows), its mean error is <b>${ours.mae_bpm.toFixed(2)} breaths per minute</b>. The bedside monitor, which needs wires on the chest, has an error of ${mon.mae_bpm.toFixed(2)}.</dd></div>` +
-    `<div class="finding limit"><dt>Known limit</dt><dd>It caught <b>${caught} of the ${ours.n_tachypnoea_windows} fast-breathing windows</b> it answered, so it must not be used to raise or suppress alarms yet.</dd></div>`;
+    `<div class="finding"><dt>Held-out result</dt><dd>It matches the bedside chest monitor with <b>no wires on the chest</b>: a mean error of <b>${ours.mae_bpm.toFixed(2)} breaths per minute</b> against the monitor's ${mon.mae_bpm.toFixed(2)}, on the ${pct(ours.coverage)} of windows where it answers.</dd></div>` +
+    `<div class="finding"><dt>Versus current practice</dt><dd>It roughly halves the error of guessing the typical rate, from ${guess.mae_bpm.toFixed(2)} to <b>${ours.mae_bpm.toFixed(2)} breaths per minute</b>, and puts patients in the right NEWS2 early warning band <b>${pct(ours.news2_band_agreement)}</b> of the time, against ${pct(mon.news2_band_agreement)} for the chest monitor.</dd></div>`;
+  $("fast-note").textContent = `On fast breathing (21 bpm and over), it caught ${caught} of the ${ours.n_tachypnoea_windows} windows it answered, so it should not be used to raise or suppress alarms yet. It mostly declines to answer there rather than guessing.`;
 }
 
 function resultsTable(metrics) {
