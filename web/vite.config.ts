@@ -23,5 +23,10 @@ export default defineConfig({
   base: './',
   publicDir: false,
   plugins: [react(), tailwindcss(), docsData()],
-  build: { outDir: docs, emptyOutDir: false, assetsDir: 'assets' },
+  build: {
+    outDir: docs,
+    emptyOutDir: false,
+    assetsDir: 'assets',
+    rollupOptions: { input: { index: resolve(__dirname, 'index.html'), deck: resolve(__dirname, 'deck.html') } },
+  },
 });
