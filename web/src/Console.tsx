@@ -1,8 +1,11 @@
 import BorderGlow from './rb/BorderGlow';
 import Sweep from './Sweep';
-import { Readout } from './Hero';
-import { STATE_COLOR, STATE_TEXT, clock, fin, stateOf, whyOf, type Data } from './data';
+import Threads from './rb/Threads';
+import { Readout, REPO } from './Readout';
+import { STATE_COLOR, STATE_TEXT, clock, fin, reduced, stateOf, whyOf, type Data } from './data';
 import { useMonitor } from './monitor';
+
+const wide = typeof window !== 'undefined' && window.innerWidth >= 700;
 
 const GLOW = { ok: '199 100 65', outside: '355 100 62', declined: '36 100 64' };
 
@@ -21,15 +24,19 @@ export default function Console({ data }: { data: Data }) {
     : `Predicted error ${pe} bpm, within the ${lim} bpm limit.` + (state === 'outside' ? ' This marks a reading outside the normal range. It is not an alarm.' : '');
 
   return (
-    <section id="replay" aria-labelledby="replay-h" data-state={state} className="relative scroll-mt-4 overflow-x-clip bg-night px-4 py-20 sm:px-8 sm:py-28">
+    <section id="replay" aria-labelledby="replay-h" data-state={state} className="relative isolate overflow-x-clip px-4 pb-16 pt-8 sm:px-8 sm:pt-10">
+      <div aria-hidden="true" className="absolute inset-x-0 top-0 -z-10 h-[520px] opacity-40 [mask-image:linear-gradient(black,transparent)]">
+        <Threads color={color} amplitude={0.8} distance={0.2} lineCount={wide ? 28 : 14} thickness={1.2} speed={0.4} enableMouseInteraction={false} paused={reduced} />
+      </div>
       <div className="mx-auto max-w-[1280px]">
-        <div className="mb-8 grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-end">
-          <div>
-            <p className="kicker m-0 glow-text">The tool</p>
-            <h2 id="replay-h" className="m-0 mt-3 font-display text-[clamp(40px,5.6vw,80px)] font-black uppercase leading-[.88] text-white">Bedside replay</h2>
-          </div>
-          <p className="m-0 text-[16px] text-[#9fb3c1]">Pick any of the {ids.length} held-out patients. The 8 minute recording replays at 4x, one estimate every 16 seconds, next to the human count and the chest monitor. Drag the strip at the bottom to stop on any window and see why it answered or stayed quiet.</p>
+        <div className="mb-6 grid gap-x-10 gap-y-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-end">
+          <h1 id="replay-h" className="m-0 font-display text-[clamp(40px,5vw,68px)] font-black uppercase leading-[.88] text-white">Bedside replay</h1>
+          <p className="m-0 text-[15px] text-[#9fb3c1]">Pick any of the {ids.length} held-out patients. The 8 minute recording replays at 4x, one estimate every 16 seconds, next to the human count and the chest monitor. Drag the strip at the bottom to stop on any window and see why it answered or stayed quiet.</p>
         </div>
+        <p className="m-0 mb-5 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-md border border-unsure/40 bg-unsure/10 px-4 py-2.5 text-[14px] text-[#f3dcb5]">
+          <span><b className="text-unsure">Not for use on fast or slow breathing.</b> It is accurate in the normal 12 to 20 range and poor outside it, and it must not be used to raise or suppress alarms.</span>
+          <a href={REPO} className="font-semibold text-white underline decoration-white/40 underline-offset-4 hover:decoration-white">Full method and results on GitHub</a>
+        </p>
 
         <BorderGlow backgroundColor="#060d14" borderRadius={10} glowRadius={36} glowColor={GLOW[state]} colors={[color, color, '#ffffff']} glowIntensity={1.1} edgeSensitivity={20} animated={false}>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-3 border-b border-white/10 px-4 py-3 sm:px-5">
@@ -52,7 +59,7 @@ export default function Console({ data }: { data: Data }) {
           <div className="grid lg:grid-cols-[minmax(0,1fr)_340px]">
             <div className="flex min-w-0 flex-col px-4 pb-3 pt-4 sm:px-5">
               <p className="m-0 text-[12.5px] text-[#9fb3c1]"><b className="kicker mr-2 glow-text !text-[12px]">Pleth</b>Finger clip waveform, first minute at live speed. Ticks are breaths a human marked.</p>
-              <Sweep rec={rec} color={color} label="Pulse oximeter waveform drawn live" className="mt-2 block h-[150px] w-full flex-1 sm:min-h-[200px]" glow={10} />
+              <Sweep rec={rec} color={color} label="Pulse oximeter waveform drawn live" className="my-auto block h-[150px] w-full pt-2 sm:h-[230px]" glow={10} />
             </div>
             <div className="flex flex-col gap-3 border-t border-white/10 px-4 py-4 sm:px-5 lg:border-l lg:border-t-0" aria-live="polite">
               <Readout />

@@ -104,7 +104,7 @@ tidal/features.py   per-window features
 tidal/develop.py    cross-validated design comparison on training patients
 tidal/evaluate.py   final model, held-out evaluation, demo data
 web/                source of the demo page (React, Vite, Tailwind); npm run build writes it to docs/
-docs/               the built demo page and its data, served as is by GitHub Pages
+docs/               the built demo page, the slides (deck.html) and their data, served as is by GitHub Pages
 ```
 
 ## Attribution

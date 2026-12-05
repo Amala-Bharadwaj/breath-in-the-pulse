@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import ElasticSlider from './rb/ElasticSlider';
 import { pct, type Data } from './data';
 import { useMonitor, useWidth } from './monitor';
-import { Axes, Legend } from './Patient';
+import { Axes, Legend } from './charts';
 
 function gauss(seed: number) {
   let a = seed >>> 0;
@@ -43,12 +43,11 @@ export default function Stress({ data }: { data: Data }) {
   ];
 
   return (
-    <section aria-labelledby="stress-h" className="px-5 pt-24 sm:px-8">
+    <section aria-labelledby="stress-h" className="border-t border-white/10 px-4 py-16 sm:px-8">
       <div className="mx-auto max-w-[1180px]">
-        <p className="kicker m-0 text-[#b2402e]">Stress test</p>
-        <h2 id="stress-h" className="m-0 mt-3 font-display text-[clamp(40px,5.6vw,80px)] font-black uppercase leading-[.88] text-ink">Add noise to the signal</h2>
-        <p className="mt-5 max-w-[75ch] text-[16px] text-ink-2">A separate experiment, not part of the held-out results above. White noise is added to the raw oximeter signal of the {data.metrics.config.test_subjects.length} held-out patients and the same trained models are run again. Synthetic noise is not the same as a patient moving.</p>
-        <div ref={box} className="sheet mt-8 p-4 sm:p-6">
+        <h2 id="stress-h" className="m-0 font-display text-[clamp(34px,4vw,52px)] font-black uppercase leading-[.9] text-white">Stress test: add noise to the signal</h2>
+        <p className="mt-3 max-w-[80ch] text-[15px] text-[#9fb3c1]">A separate experiment, not part of the held-out results in the README. White noise is added to the raw oximeter signal of the {data.metrics.config.test_subjects.length} held-out patients and the same trained models are run again. Synthetic noise is not the same as a patient moving.</p>
+        <div ref={box} className="paper sheet mt-6 p-4 sm:p-6">
           <div className="grid items-center gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
             <div>
               <p className="m-0 text-[15.5px] font-bold" id="noise-label">Added noise</p>
