@@ -6,3 +6,4 @@ QUESTIONS.md
 VIDEO_SCRIPT.md
 video/*.mp4
 .rec/
+web/node_modules/
