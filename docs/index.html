@@ -161,6 +161,39 @@
   #scrub { position: absolute; left: 14px; right: 14px; bottom: 4px; height: 40px; margin: 0; opacity: 0; cursor: pointer; }
   .mon-trend:has(#scrub:focus-visible) .cells { outline: 2px solid var(--m-trace); outline-offset: 4px; border-radius: 3px; }
   #timeline .hit { cursor: pointer; }
+  .mon-why { padding: 12px 20px 12px; border-top: 1px solid var(--m-line); min-height: 98px; font-size: 13.5px; }
+  .mon-why p { margin: 0 0 6px; color: var(--m-ink-2); font-size: 12.5px; }
+  .mon-why p b { color: var(--m-ink); font-size: 13.5px; font-weight: 650; margin-right: 6px; }
+  .mon-why ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+  .mon-why li { display: flex; gap: 10px; line-height: 1.45; }
+  .mon-why li::before { content: ""; flex: none; width: 6px; height: 6px; margin-top: 7px; border-radius: 50%; background: var(--state, var(--m-trace)); }
+  .mon-why[data-state="declined"] { --state: var(--m-amber); }
+
+  .ward { display: grid; grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); gap: 10px; }
+  .bed { display: grid; gap: 6px; align-content: start; text-align: left; font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px 12px; cursor: pointer; box-shadow: var(--shadow); transition: border-color .15s, box-shadow .15s; min-height: 44px; }
+  .bed:hover { border-color: var(--axis); }
+  .bed[aria-pressed="true"] { border-color: var(--est); box-shadow: 0 0 0 1px var(--est), var(--shadow); }
+  .bed-id { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--ink-2); font-weight: 600; }
+  .bed-rate { font-family: var(--display); font-weight: 600; font-size: 34px; line-height: 1; color: var(--est); font-variant-numeric: tabular-nums; }
+  .bed-rate small { font-family: var(--sans); font-size: 12.5px; font-weight: 500; color: var(--ink-2); margin-left: 4px; }
+  .bed.unsure .bed-rate { font-size: 22px; line-height: 34px; color: #8a5a00; }
+  .bed-band { font-size: 12.5px; color: var(--ink-2); }
+  .bed.unsure .bed-band { color: var(--ink); font-weight: 600; }
+  .bed-strip { display: flex; gap: 1px; height: 6px; }
+  .bed-strip i { flex: 1; border-radius: 1px; background: var(--grid); }
+  .bed-strip i.ok { background: #8fb6e8; }
+  .bed-strip i.no { background: repeating-linear-gradient(135deg, #d39a2c 0 1.5px, transparent 1.5px 3px); }
+  .bed-cover { font-size: 12px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+
+  .stress-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 16px 32px; align-items: center; margin-bottom: 14px; }
+  .stress-control { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; align-items: center; }
+  .stress-control label { font-weight: 650; }
+  .stress-control output { grid-column: 1 / -1; color: var(--ink-2); font-size: 13.5px; }
+  #noise { width: 100%; height: 44px; margin: 0; accent-color: var(--est); cursor: pointer; }
+  .stress-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: 10px; }
+  .stress-stats .stat { padding: 10px 14px 12px; }
+  .stress-stats .stat .v { font-size: 24px; }
+  #noisy { margin-bottom: 4px; }
 
   @media (max-width: 900px) {
     .masthead .wrap { grid-template-columns: 1fr; gap: 22px; padding-top: 28px; padding-bottom: 24px; }
@@ -174,8 +207,8 @@
     .mon-num small { font-size: 12.5px; }
     .mon-clock { margin-left: 0; width: 100%; order: 3; }
     .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .stat:nth-child(3) { border-left: 0; }
-    .stat:nth-child(n+3) { border-top: 1px solid var(--line); }
+    .stats .stat:nth-child(3) { border-left: 0; }
+    .stats .stat:nth-child(n+3) { border-top: 1px solid var(--line); }
     .two { grid-template-columns: 1fr; }
     .two .card + .card { margin-top: 0; }
     .harms { grid-template-columns: 1fr; }
@@ -190,6 +223,11 @@
     #sweep { height: 140px; }
     .mon-read { padding: 14px 16px; }
     .mon-trend { padding: 12px 16px 14px; }
+    .mon-why { padding: 12px 16px; min-height: 0; }
+    .ward { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .stress-top { grid-template-columns: 1fr; }
+    .stress-stats .stat { padding: 10px 10px 12px; }
+    .stress-stats .stat .v { font-size: 20px; }
     .cells { gap: 2px; }
     .card { padding: 16px; }
     .table-scroll { margin: 0 -16px; padding: 0 16px; }
@@ -244,8 +282,12 @@
           </dl>
         </div>
       </div>
+      <div class="mon-why" aria-live="polite">
+        <p><b id="why-h"></b> From the error model's inputs, not a diagnosis of the patient.</p>
+        <ul id="why-list"></ul>
+      </div>
       <div class="mon-trend">
-        <p><span>The 8-minute recording, replayed at 4x. Drag or use the arrow keys to move.</span><span><i class="key ok"></i>Answered</span><span><i class="key declined"></i>Declined</span><span><i class="key outside"></i>Answered, outside 12 to 20</span></p>
+        <p><span>The 8-minute recording, replayed at 4x. Drag or use the arrow keys to move.</span><span><i class="key ok"></i>Answered</span><span><i class="key declined"></i>Declined</span><span><i class="key outside"></i>Outside the normal 12 to 20 range</span></p>
         <div class="cells" id="cells" aria-hidden="true"></div>
         <input type="range" id="scrub" min="0" value="0" step="1" aria-label="Estimate window">
       </div>
@@ -257,7 +299,7 @@
   <div class="wrap">
     <section>
       <h2>One held-out patient, eight minutes</h2>
-      <p class="section-sub">Every 16-second estimate for the patient chosen above, next to the human-annotated truth and the bedside chest monitor. Click a point to move the replay there.</p>
+      <p class="section-sub">Every 16-second estimate for the patient chosen above, next to the human-annotated truth and the bedside chest monitor. Click a point to show it on the monitor above, with the reason it answered or stayed quiet.</p>
 
       <div class="stats" id="tiles"></div>
 
@@ -288,6 +330,12 @@
     </section>
 
     <section>
+      <h2>Ward view</h2>
+      <p class="section-sub">All 13 held-out patients on the monitor's replay clock, one card per bed. When it is not sure, the card hands the count back to the nurse instead of showing a number. Choose a bed to put it on the monitor. This is a design sketch and has not been tested with nurses.</p>
+      <div class="ward" id="ward"></div>
+    </section>
+
+    <section>
       <h2>Held-out evaluation</h2>
       <p class="section-sub" id="split"></p>
       <div class="card">
@@ -309,6 +357,31 @@
           <div class="table-scroll"><table id="bands"></table></div>
           <p class="note" id="fast-note"></p>
         </div>
+      </div>
+    </section>
+
+    <section id="stress">
+      <h2>Stress test: add noise to the signal</h2>
+      <p class="section-sub">A separate experiment, not part of the held-out results above. White noise is added to the raw oximeter signal of the 13 held-out patients and the same trained models are run again. Synthetic noise is not the same as a patient moving.</p>
+      <div class="card">
+        <div class="stress-top">
+          <div class="stress-control">
+            <label for="noise">Added noise</label>
+            <input type="range" id="noise" min="0" value="0" step="1">
+            <output id="noise-out" for="noise"></output>
+          </div>
+          <div class="stress-stats" id="stress-stats"></div>
+        </div>
+        <svg id="noisy" class="chart" viewBox="0 0 1000 110" role="img" aria-label="Oximeter waveform with added noise"></svg>
+        <p class="chart-sub">First 10 s of the patient on the monitor, with noise of the chosen strength drawn in your browser to show what the models receive.</p>
+        <p class="chart-title" id="stress-title"></p>
+        <svg id="stress-chart" class="chart" viewBox="0 0 1000 260" role="img" aria-label="Estimates with added noise"></svg>
+        <div class="legend">
+          <span><span class="swatch" style="background:var(--ink)"></span>Reference (human breath annotation)</span>
+          <span><span class="dot" style="background:var(--est)"></span>Answered</span>
+          <span><span class="dot" style="border:1.5px solid var(--ink-3)"></span>Declined (where it would have said)</span>
+        </div>
+        <p class="note" id="stress-note"></p>
       </div>
     </section>
 
@@ -404,7 +477,7 @@ function drawTimeline(rec, animate) {
     const abst = !d.answered;
     dots.push(el("circle", { cx: x(mid(d)), cy: y(d.tidal), r: 5, fill: abst ? "#fff" : "var(--est)", stroke: abst ? "var(--ink-3)" : "#fff", "stroke-width": abst ? 1.5 : 2 }, svg));
     const hit = el("circle", { cx: x(mid(d)), cy: y(d.tidal), r: 12, fill: "transparent", class: "hit" }, svg);
-    hit.addEventListener("click", () => monitor.go(i));
+    hit.addEventListener("click", () => { monitor.inspect(i); $("readout").closest("section").scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "center" }); });
     hover(hit, () =>
       `${(d.start / 60).toFixed(1)} to ${((d.start + 32) / 60).toFixed(1)} min<br>Reference ${d.ref.toFixed(1)} bpm<br>` +
       (abst ? `Breath in the Pulse: <b>abstained</b> (expected error ${d.predicted_error.toFixed(1)} bpm)<br>It would have said ${d.tidal.toFixed(1)} bpm` : `Breath in the Pulse <b>${d.tidal.toFixed(1)}</b> bpm (error ${(d.tidal - d.ref).toFixed(1)})<br>Expected error ${d.predicted_error.toFixed(1)} bpm`) +
@@ -561,7 +634,7 @@ function drawRisk(metrics) {
   }
 }
 
-let timelineCursor = () => {};
+let timelineCursor = () => {}, showPatient;
 const STEP_MS = 4000;
 const clock = s => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
 const ICONS = {
@@ -626,14 +699,20 @@ new IntersectionObserver(([e]) => { sweep.visible = e.isIntersecting; }).observe
 
 const monitor = {
   i: 0, playing: !calm, num: { v: null },
-  load(rec, limit) {
-    this.rec = rec; this.limit = limit;
+  load(rid, at = 0) {
+    const rec = this.rec = this.data.records[rid];
+    this.rid = rid;
     const n = rec.windows.length;
     $("cells").innerHTML = rec.windows.map(w => `<i class="${this.state(w)}"></i>`).join("");
     $("scrub").max = n - 1;
     this.num.v = null;
     sweep.reset(rec);
-    this.go(0);
+    this.go(Math.min(at, n - 1));
+  },
+  inspect(i) {
+    this.playing = false;
+    this.button();
+    this.go(i);
   },
   state(w) { const e = Math.round(w.tidal); return !w.answered ? "declined" : e < 12 || e > 20 ? "outside" : "ok"; },
   go(i) {
@@ -648,20 +727,29 @@ const monitor = {
     this.button();
     this.go(this.i);
   },
+  why(w) {
+    const why = this.data.why, row = why.records[this.rid][this.i], declined = !w.answered;
+    const box = $("why-h").closest(".mon-why");
+    box.dataset.state = declined ? "declined" : "ok";
+    $("why-h").textContent = declined ? "Why it stayed quiet." : "Why it answered.";
+    const top = row.contrib.map((c, k) => [c, k]).filter(([c]) => declined ? c > 0 : c < 0)
+      .sort((a, b) => Math.abs(b[0]) - Math.abs(a[0])).slice(0, 2);
+    $("why-list").innerHTML = top.map(([c, k]) => `<li>${reason(why.features[k], row.inputs[k], why.typical[why.features[k]])}, which ${c > 0 ? "raised" : "lowered"} the predicted error by ${Math.abs(c).toFixed(1)} bpm.</li>`).join("");
+  },
   button() { $("play").innerHTML = this.playing ? ICONS.pause : ICONS.play; },
   render() {
     const ws = this.rec.windows, w = ws[this.i], n = ws.length, state = this.state(w), est = Math.round(w.tidal);
-    const lim = this.limit.toFixed(2), pe = w.predicted_error.toFixed(1), rr = $("rr");
+    const lim = this.data.metrics.config.abstain_threshold_bpm.toFixed(2), pe = w.predicted_error.toFixed(1), rr = $("rr");
     $("readout").dataset.state = state;
     if (window.anime) anime.remove(this.num);
     if (state === "declined") { rr.textContent = "--"; this.num.v = null; }
     else if (this.num.v == null || calm || !window.anime) { rr.textContent = est; this.num.v = est; }
     else anime({ targets: this.num, v: est, round: 1, duration: 450, easing: "easeOutExpo", update: () => { rr.textContent = this.num.v; } });
-    const status = { ok: "Answered", outside: "Answered, outside 12 to 20", declined: "Declined, count by hand" }[state];
+    const status = { ok: "Answered", outside: "Outside the normal 12 to 20 range", declined: "Declined, count by hand" }[state];
     $("status").textContent = status;
     $("detail").textContent = state === "declined"
       ? `Predicted error ${pe} bpm is over the ${lim} bpm limit, so it shows no number. It would have said ${w.tidal.toFixed(1)}.`
-      : `Predicted error ${pe} bpm, within the ${lim} bpm limit.` + (state === "outside" ? " NEWS2 scores rates outside 12 to 20." : "");
+      : `Predicted error ${pe} bpm, within the ${lim} bpm limit.` + (state === "outside" ? " This marks a reading outside the normal range. It is not an alarm." : "");
     const unit = "<small>bpm</small>";
     $("cmp-ref").innerHTML = w.ref.toFixed(1) + unit;
     $("cmp-mon").innerHTML = Number.isFinite(w.monitor) ? w.monitor.toFixed(1) + unit : "Not available";
@@ -670,25 +758,130 @@ const monitor = {
     const scrub = $("scrub");
     scrub.value = this.i;
     scrub.setAttribute("aria-valuetext", `Estimate ${this.i + 1} of ${n}, ${status}`);
+    this.why(w);
+    ward.render(this.i);
   },
 };
+const SIGNAL = { riiv: "baseline", riav: "pulse amplitude", rifv: "pulse timing" };
+function reason(f, v, t) {
+  const [kind, sig] = f.split("_"), share = x => `${Math.round(x * 100)}%`;
+  if (kind === "rr") return `The ${SIGNAL[sig]} signal reads ${v.toFixed(1)} breaths per minute`;
+  if (kind === "q") return `The ${SIGNAL[sig]} rhythm is ${v < t ? "weaker" : "clearer"} than usual, with ${share(v)} of its power at one rate (typical ${share(t)})`;
+  if (f === "hr") return `Heart rate is ${Math.round(v)} beats per minute (typical ${Math.round(t)})`;
+  if (f === "spread") return `The three breathing signals ${v > t ? "disagree" : "agree"}, with a spread of ${v.toFixed(1)} bpm (typical ${t.toFixed(1)})`;
+  if (f === "min_pair_diff") return `The closest two signals are ${v.toFixed(1)} bpm apart (typical ${t.toFixed(1)})`;
+  return `The baseline and pulse amplitude signals are ${v.toFixed(1)} bpm apart (typical ${t.toFixed(1)})`;
+}
+
+const news2 = r => r < 8.5 ? 3 : r < 11.5 ? 1 : r < 20.5 ? 0 : r < 24.5 ? 2 : 3;
+const ward = {
+  build(data) {
+    this.data = data;
+    this.ids = Object.keys(data.records).sort();
+    $("ward").innerHTML = this.ids.map(rid => `<button type="button" class="bed" data-rid="${rid}" aria-pressed="false"></button>`).join("");
+    $("ward").onclick = e => {
+      const b = e.target.closest(".bed");
+      if (!b) return;
+      $("patient").value = b.dataset.rid;
+      showPatient(b.dataset.rid, monitor.i);
+    };
+  },
+  render(i) {
+    if (!this.data) return;
+    for (const b of $("ward").children) {
+      const ws = this.data.records[b.dataset.rid].windows, j = Math.min(i, ws.length - 1), w = ws[j];
+      const seen = ws.slice(0, j + 1), ok = seen.filter(d => d.answered).length;
+      const est = Math.round(w.tidal), sure = w.answered;
+      b.classList.toggle("unsure", !sure);
+      b.setAttribute("aria-pressed", b.dataset.rid === monitor.rid);
+      b.setAttribute("aria-label", `Bed ${b.dataset.rid}: ${sure ? `${est} breaths per minute, NEWS2 respiratory score ${news2(w.tidal)}` : "not sure, count by hand"}`);
+      b.innerHTML =
+        `<span class="bed-id"><span>Bed ${b.dataset.rid}</span><span>${clock(w.start + 32)}</span></span>` +
+        (sure ? `<span class="bed-rate">${est}<small>bpm</small></span><span class="bed-band">NEWS2 respiratory score ${news2(w.tidal)}</span>`
+              : `<span class="bed-rate">Not sure</span><span class="bed-band">Count by hand</span>`) +
+        `<span class="bed-strip" aria-hidden="true">${ws.map((d, k) => `<i class="${k > j ? "" : d.answered ? "ok" : "no"}"></i>`).join("")}</span>` +
+        `<span class="bed-cover">Answered ${ok} of ${seen.length} checks so far</span>`;
+    }
+  },
+};
+
+function gauss(seed) {
+  let a = seed >>> 0;
+  const u = () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t ^= t + Math.imul(t ^ (t >>> 7), 61 | t); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  return () => Math.sqrt(-2 * Math.log(u() || 1e-9)) * Math.cos(2 * Math.PI * u());
+}
+
+const stress = {
+  level: 0,
+  init(data) {
+    this.data = data;
+    const s = $("noise");
+    s.max = data.stress.levels.length - 1;
+    s.oninput = () => { this.level = +s.value; this.draw(true); };
+  },
+  draw(animate) {
+    if (!this.data) return;
+    const st = this.data.stress, lv = st.levels[this.level], sum = st.summary[this.level], base = st.summary[0];
+    const rid = monitor.rid, rec = this.data.records[rid], lim = this.data.metrics.config.abstain_threshold_bpm;
+    $("noise-out").textContent = lv ? `Noise ${lv} times the signal's own standard deviation.` : "No noise added. These match the held-out results.";
+    $("noise").setAttribute("aria-valuetext", lv ? `${lv} times the signal's standard deviation` : "none");
+    const unit = "<small>bpm</small>";
+    $("stress-stats").innerHTML = [
+      ["Answered", pct(sum.answered), `of ${sum.n_windows} windows, 13 patients`],
+      ["Error when it answers", sum.mae_answered_bpm == null ? "-" : sum.mae_answered_bpm.toFixed(2) + unit, "mean absolute error"],
+      ["Error if it always answered", sum.mae_always_bpm.toFixed(2) + unit, "mean absolute error"],
+    ].map(([k, v, s], j) => `<div class="stat${j === 1 ? " ours" : ""}"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join("");
+    const last = st.summary[st.summary.length - 1];
+    const low = st.summary.reduce((a, d) => d.answered < a.answered ? d : a);
+    $("stress-note").textContent = `With no noise it answers ${pct(base.answered)} of windows with an error of ${base.mae_answered_bpm.toFixed(2)} bpm. Its answer rate falls to a low of ${pct(low.answered)} at ${low.noise} times the signal's spread, and at the strongest noise it answers ${pct(last.answered)} with an error of ${last.mae_answered_bpm.toFixed(2)} bpm, against ${last.mae_always_bpm.toFixed(2)} bpm if it always answered. The error model declines more often under noise, but only partly: the error on the windows it answers still grows.`;
+
+    const svg = $("noisy"), W = fit(svg, 110), n = rec.ppg_hz * 10, ppg = rec.ppg.slice(0, n);
+    const mean = rec.ppg.reduce((a, b) => a + b, 0) / rec.ppg.length;
+    const sd = Math.sqrt(rec.ppg.reduce((a, b) => a + (b - mean) ** 2, 0) / rec.ppg.length);
+    const g = gauss(Number(rid) * 101 + this.level);
+    const noisy = ppg.map(v => v + lv * sd * g());
+    const span = Math.max(...rec.ppg) - Math.min(...rec.ppg), lo = Math.min(...rec.ppg) - span, hi = Math.max(...rec.ppg) + span;
+    const xs = noisy.map((_, k) => 4 + k / (n - 1) * (W - 8)), ys = noisy.map(v => Math.max(2, Math.min(108, 6 + (1 - (v - lo) / (hi - lo)) * 98)));
+    el("path", { d: path(xs, ys), fill: "none", stroke: "var(--signal)", "stroke-width": 1.1, "stroke-linejoin": "round" }, svg);
+
+    const rows = st.records[rid][this.level].map(([start, ref, tidal, pe]) => ({ start, ref, tidal, answered: pe <= lim }));
+    const all = st.records[rid].flat().flatMap(d => [d[1], d[2]]);
+    $("stress-title").textContent = `Patient ${rid}: ${rows.filter(d => d.answered).length} of ${rows.length} windows answered at this noise level`;
+    const cs = $("stress-chart"), CW = fit(cs, 260), m = { l: 40, r: CW - 16, t: 26, b: 228 };
+    const ylo = Math.max(0, Math.floor(Math.min(...all) / 5) * 5), yhi = Math.ceil(Math.max(...all) / 5) * 5;
+    const x = scale(0, 480, m.l, m.r), y = scale(ylo, yhi, m.b, m.t), yt = [];
+    for (let v = ylo; v <= yhi; v += 5) yt.push(v);
+    text(cs, m.l - 8, 10, "bpm", { "text-anchor": "end" });
+    axes(cs, x, y, yt, CW < 600 ? [0, 120, 240, 360, 480] : [0, 60, 120, 180, 240, 300, 360, 420, 480], t => `${t / 60} min`, m);
+    el("path", { d: path(rows.map(d => x(d.start + 16)), rows.map(d => y(d.ref))), fill: "none", stroke: "var(--ink)", "stroke-width": 2, "stroke-linejoin": "round" }, cs);
+    const dots = rows.map(d => el("circle", { cx: x(d.start + 16), cy: y(d.tidal), r: 5, fill: d.answered ? "var(--est)" : "#fff", stroke: d.answered ? "#fff" : "var(--ink-3)", "stroke-width": d.answered ? 2 : 1.5 }, cs));
+    const prev = this.prev;
+    if (animate && !calm && window.anime && prev && prev.rid === rid && prev.ys.length === dots.length)
+      anime({ targets: dots, cy: (d, k) => [prev.ys[k], +d.getAttribute("cy")], duration: 420, easing: "easeOutExpo" });
+    this.prev = { rid, ys: dots.map(d => +d.getAttribute("cy")) };
+  },
+};
+
 $("play").onclick = () => monitor.toggle();
-$("scrub").oninput = e => monitor.go(+e.target.value);
+$("scrub").oninput = e => monitor.inspect(+e.target.value);
 monitor.button();
 
 fetch("data.json").then(r => r.json()).then(data => {
   const sel = $("patient");
   for (const rid of Object.keys(data.records).sort()) sel.add(new Option(`Patient ${rid}`, rid));
   if (data.records["12"]) sel.value = "12";
-  const draw = (rec, animate) => { tiles(rec); drawTimeline(rec, animate); drawPPG(rec); drawMods(rec); };
-  const show = rid => {
+  const draw = (rec, animate) => { tiles(rec); drawTimeline(rec, animate); drawPPG(rec); drawMods(rec); stress.draw(false); };
+  showPatient = (rid, at) => {
     const rec = data.records[rid];
     $("patient-meta").textContent = `${rec.age ?? "Age unknown,"}${rec.age != null ? " years," : ""} ${rec.location.toUpperCase()}`;
-    monitor.load(rec, data.metrics.config.abstain_threshold_bpm);
+    monitor.load(rid, at);
     draw(rec, true);
   };
-  sel.onchange = () => show(sel.value);
-  show(sel.value);
+  monitor.data = data;
+  ward.build(data);
+  stress.init(data);
+  sel.onchange = () => showPatient(sel.value);
+  showPatient(sel.value);
   findings(data.metrics);
   resultsTable(data.metrics);
   drawRisk(data.metrics);
