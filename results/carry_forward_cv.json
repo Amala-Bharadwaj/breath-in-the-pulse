@@ -1,0 +1,34 @@
+{
+  "rule": "Carry-forward: when the model declines a window, show its most recent answer if that answer is recent enough.\n\nRule, fixed before the held-out set is scored: for each candidate maximum age\n(16, 32, 48 and 64 s, measured between window starts within one patient), take\nthe out-of-fold predictions on the 40 training patients (5-fold, grouped by\npatient, as in tidal.evaluate). Keep the longest age whose carried windows have\na mean absolute error no more than TOLERANCE_BPM above that of the freshly\nanswered windows. If no age passes, nothing is carried.",
+  "tolerance_bpm": 0.5,
+  "train_windows": 1118,
+  "train_fresh_answered": 894,
+  "train_fresh_mae_bpm": 1.63,
+  "candidates": [
+    {
+      "max_age_s": 16,
+      "n_carried": 112,
+      "mae_carried_bpm": 2.15,
+      "passes": false
+    },
+    {
+      "max_age_s": 32,
+      "n_carried": 149,
+      "mae_carried_bpm": 2.43,
+      "passes": false
+    },
+    {
+      "max_age_s": 48,
+      "n_carried": 168,
+      "mae_carried_bpm": 2.52,
+      "passes": false
+    },
+    {
+      "max_age_s": 64,
+      "n_carried": 178,
+      "mae_carried_bpm": 2.54,
+      "passes": false
+    }
+  ],
+  "chosen_max_age_s": 0
+}
