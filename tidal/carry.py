@@ -7,9 +7,15 @@ patient, as in tidal.evaluate). Keep the longest age whose carried windows have
 a mean absolute error no more than TOLERANCE_BPM above that of the freshly
 answered windows. If no age passes, nothing is carried.
 
+Revision, also on training patients only and before the held-out set was
+scored: no age passed the 0.5 bpm tolerance, so the maximum age was set to
+REVISED_MAX_AGE_S by the project owner, on the grounds that carried readings
+(about 2.5 bpm) still beat guessing the typical rate on the same windows.
+
 Usage:
-  python -m tidal.carry cv     choose the age on training patients only
-  python -m tidal.carry test   score the held-out patients once with the chosen age
+  python -m tidal.carry cv       apply the first rule on training patients only
+  python -m tidal.carry revise   record the revised age and the constant-guess comparison
+  python -m tidal.carry test     score the held-out patients once with the revised age
 """
 import json
 import sys
@@ -24,6 +30,7 @@ from .features import EXTRA, add_agreement, build_table
 COLS = FEATURES + EXTRA
 CANDIDATE_AGES_S = [16, 32, 48, 64]
 TOLERANCE_BPM = 0.5
+REVISED_MAX_AGE_S = 64
 CV_PATH = ROOT / "results" / "carry_forward_cv.json"
 TEST_PATH = ROOT / "results" / "carry_forward.json"
 
@@ -75,6 +82,34 @@ def cross_validate():
     print(json.dumps(out, indent=2))
 
 
+def revise():
+    table = add_agreement(build_table())
+    train_ids, _ = split_subjects()
+    train = table[table.rid.isin(train_ids)].reset_index(drop=True)
+    _, _, threshold, oof_err = fit_tidal(train)
+    oof, guess = np.zeros(len(train)), np.zeros(len(train))
+    for a, b in GroupKFold(5).split(train, groups=train["rid"]):
+        oof[b] = regressor().fit(train.iloc[a][COLS], train.iloc[a]["ref"]).predict(train.iloc[b][COLS])
+        guess[b] = train.iloc[a]["ref"].median()
+    value, _ = carry(train, oof, oof_err <= threshold, REVISED_MAX_AGE_S)
+    carried = np.isfinite(value)
+    ref = train["ref"].to_numpy()
+    out = json.loads(CV_PATH.read_text())
+    out["first_rule_chosen_max_age_s"] = out["chosen_max_age_s"]
+    out["revision"] = {
+        "sequence": "The first rule (carried MAE within 0.5 bpm of fresh MAE) passed no candidate age, so it would carry nothing. "
+                    "The project owner then chose 64 s, on training patients only and before the held-out set was scored, "
+                    "because carried readings still beat guessing the typical rate on the same windows.",
+        "max_age_s": REVISED_MAX_AGE_S,
+        "n_carried": int(carried.sum()),
+        "mae_carried_bpm": round(float(np.abs(value - ref)[carried].mean()), 2),
+        "mae_constant_guess_same_windows_bpm": round(float(np.abs(guess - ref)[carried].mean()), 2),
+    }
+    out["chosen_max_age_s"] = REVISED_MAX_AGE_S
+    CV_PATH.write_text(json.dumps(out, indent=2))
+    print(json.dumps(out["revision"], indent=2))
+
+
 def test():
     chosen = json.loads(CV_PATH.read_text())["chosen_max_age_s"]
     windows = pd.read_csv(ROOT / "results" / "test_windows.csv", dtype={"rid": str})
@@ -104,4 +139,4 @@ def test():
 
 
 if __name__ == "__main__":
-    {"cv": cross_validate, "test": test}[sys.argv[1]]()
+    {"cv": cross_validate, "revise": revise, "test": test}[sys.argv[1]]()

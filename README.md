@@ -70,7 +70,7 @@ Breath in the Pulse in its current form must not be used to raise or suppress al
 ## Limitations
 
 - 53 patients from one hospital's ICUs; 13 held out. Confidence intervals are wide.
-- The held-out set was scored once with an earlier design (fusion without the error model, MAE 2.22 bpm, kept in `results/metrics_v1_first_test_look.json`) before the design was revised. The revision was then chosen by cross-validation on training patients only, and the test set was scored once more.
+- The held-out set was scored once with an earlier design (fusion without the error model, MAE 2.22 bpm, kept in `results/metrics_v1_first_test_look.json`) before the design was revised. The revision was then chosen by cross-validation on training patients only, and the test set was scored once more. A carry-forward rule (show the last answer when the model declines, up to a maximum age) is being added as v2. Its first rule, chosen on training patients only, required carried readings to stay within 0.5 bpm of fresh answers and passed no age from 16 to 64 s. The project owner then chose 64 s, also on training patients only, because carried readings (2.54 bpm out of fold) did not do worse than guessing the typical rate on the same windows (2.58 bpm). The steps are recorded in `results/carry_forward_cv.json`. As of this commit the held-out set has not been scored with it.
 - 32 s windows limit frequency resolution and smooth over fast changes.
 - The reference is annotated from the impedance signal, which is also what the bedside monitor uses; this may favour the monitor in the comparison.
 

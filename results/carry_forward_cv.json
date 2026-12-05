@@ -30,5 +30,13 @@
       "passes": false
     }
   ],
-  "chosen_max_age_s": 0
+  "chosen_max_age_s": 64,
+  "first_rule_chosen_max_age_s": 0,
+  "revision": {
+    "sequence": "The first rule (carried MAE within 0.5 bpm of fresh MAE) passed no candidate age, so it would carry nothing. The project owner then chose 64 s, on training patients only and before the held-out set was scored, because carried readings still beat guessing the typical rate on the same windows.",
+    "max_age_s": 64,
+    "n_carried": 178,
+    "mae_carried_bpm": 2.54,
+    "mae_constant_guess_same_windows_bpm": 2.58
+  }
 }
