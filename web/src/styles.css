@@ -47,6 +47,8 @@ body { margin: 0; background: var(--color-night); color: #e6eef3; font-family: v
 [data-state='ok'] .breathe { animation: breathe 4.2s ease-in-out infinite; }
 @keyframes alarm { 0%, 60% { opacity: 1; } 61%, 100% { opacity: .35; } }
 @keyframes alarm-soft { 0%, 100% { opacity: .25; } 50% { opacity: .75; } }
+@keyframes readout-in { from { opacity: 0; filter: blur(6px); } to { opacity: 1; filter: blur(0); } }
+.readout-in { animation: readout-in .35s ease-out; }
 @keyframes breathe { 0%, 100% { opacity: .55; transform: scale(1); } 50% { opacity: .9; transform: scale(1.04); } }
 
 .lamp { width: 12px; height: 12px; border-radius: 999px; background: var(--state); box-shadow: 0 0 0 4px color-mix(in srgb, var(--state) 25%, transparent), 0 0 18px var(--state); flex: none; }

@@ -1,5 +1,4 @@
 import { useRef } from 'react';
-import NumberFlow from '@number-flow/react';
 import Threads from './rb/Threads';
 import DecryptedText from './rb/DecryptedText';
 import ClickSpark from './rb/ClickSpark';
@@ -20,12 +19,10 @@ export function Readout({ big = false }: { big?: boolean }) {
         <span className="kicker glow-text !text-[13px]">Resp</span>
         <span className="text-[13px] text-[#9fb3c1]">breaths per minute, from the finger clip</span>
       </div>
-      <div className={`glow-text alarm flex h-[.86em] items-center font-display font-extrabold num leading-[.82] ${big ? 'text-[clamp(112px,19vw,280px)]' : 'text-[clamp(96px,11vw,150px)]'}`} aria-hidden="true">
-        {state === 'declined'
-          ? <span className="tracking-[.08em] opacity-80">--</span>
-          : <NumberFlow value={est} />}
+      <div className={`glow-text alarm my-3 flex h-[1em] items-center font-display font-extrabold num leading-none ${big ? 'text-[clamp(112px,17vw,240px)]' : 'text-[clamp(96px,11vw,150px)]'}`} aria-hidden="true">
+        <span key={state === 'declined' ? 'off' : est} className="readout-in block">{state === 'declined' ? '--' : est}</span>
       </div>
-      <p className="mt-2 flex items-center gap-3 text-[15px] font-semibold text-white">
+      <p className="m-0 flex items-center gap-3 text-[15px] font-semibold text-white">
         <span className="lamp alarm" aria-hidden="true" />
         {STATE_TEXT[state]}
       </p>

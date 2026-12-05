@@ -63,7 +63,6 @@ export const OURS = 'Tidal, abstains on high predicted error';
 export const label = (name: string) => name.replace(/^Tidal/, 'Breath in the Pulse');
 export const pct = (v: number | null | undefined) => (v == null ? '-' : `${Math.round(v * 100)}%`);
 export const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
-export const news2 = (r: number) => (r < 8.5 ? 3 : r < 11.5 ? 1 : r < 20.5 ? 0 : r < 24.5 ? 2 : 3);
 
 export function stateOf(w: Win): State {
   const e = Math.round(w.tidal);
