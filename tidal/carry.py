@@ -8,9 +8,9 @@ a mean absolute error no more than TOLERANCE_BPM above that of the freshly
 answered windows. If no age passes, nothing is carried.
 
 Revision, also on training patients only and before the held-out set was
-scored: no age passed the 0.5 bpm tolerance, so the maximum age was set to
-REVISED_MAX_AGE_S by the project owner, on the grounds that carried readings
-(about 2.5 bpm) still beat guessing the typical rate on the same windows.
+scored: no age passed the 0.5 bpm tolerance, so a maximum age of REVISED_MAX_AGE_S was
+considered. Carried readings tied guessing the training median on the same
+windows, so carry-forward was dropped and `test` was never run.
 
 Usage:
   python -m tidal.carry cv       apply the first rule on training patients only
